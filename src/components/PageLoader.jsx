@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import Kodo from './brand/Kodo';
 import { markRevealed } from '@/lib/pageReveal';
 
-const MIN_TIME = 1100; // ms, so the bounce is never just a flicker
+const MIN_TIME = 2100; // ms, so the bounce is never just a flicker
 
 // Full-screen loader: Kodo bounces (squash, stretch, a little tilt) until the
 // page is ready, then its body swells into a giant circle that fills the
@@ -18,7 +18,6 @@ export default function PageLoader() {
     const root = rootRef.current;
     const kodo = root.querySelector('.loader-kodo');
     const blob = root.querySelector('.loader-blob');
-    const label = root.querySelector('.loader-label');
     const start = performance.now();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.documentElement.style.overflow = 'hidden';
@@ -36,7 +35,6 @@ export default function PageLoader() {
 
     // Bounce: squash on the ground, stretch on the way up and down.
     const bounce = gsap.timeline({ repeat: -1, defaults: { transformOrigin: '50% 100%' } });
-    let pulse;
     if (!reduced) {
       bounce
         .to(kodo, { scaleX: 1.28, scaleY: 0.72, duration: 0.14, ease: 'power2.out' })
@@ -44,7 +42,6 @@ export default function PageLoader() {
         .to(kodo, { y: -130, scaleX: 1, scaleY: 1, rotation: 6, duration: 0.14, ease: 'sine.inOut' })
         .to(kodo, { y: 0, scaleX: 0.86, scaleY: 1.16, rotation: 0, duration: 0.3, ease: 'power2.in' })
         .to(kodo, { scaleX: 1.3, scaleY: 0.7, duration: 0.08, ease: 'power1.out' });
-      pulse = gsap.to(label, { opacity: 0.45, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     }
 
     let cancelled = false;
@@ -59,7 +56,6 @@ export default function PageLoader() {
       gsap.delayedCall(wait / 1000, () => {
         if (cancelled) return;
         bounce.kill();
-        pulse?.kill();
         if (reduced) {
           exit = gsap.to(root, { opacity: 0, duration: 0.3, onComplete: finish });
           return;
@@ -70,7 +66,6 @@ export default function PageLoader() {
         exit = gsap
           .timeline({ onComplete: finish })
           .to(kodo, { y: 0, rotation: 0, scaleX: 1.2, scaleY: 0.8, duration: 0.16, ease: 'power2.out', transformOrigin: '50% 100%' })
-          .to(label, { opacity: 0, y: 10, duration: 0.2 }, '<')
           .to(kodo, { scaleX: 1, scaleY: 1, duration: 0.25, ease: 'back.out(3)' })
           .set(blob, { opacity: 1 })
           .to(kodo, { opacity: 0, duration: 0.15 })
@@ -86,7 +81,6 @@ export default function PageLoader() {
       cancelled = true;
       clearTimeout(fallback);
       bounce.kill();
-      pulse?.kill();
       exit?.kill();
       document.documentElement.style.overflow = '';
     };
@@ -102,7 +96,6 @@ export default function PageLoader() {
           <Kodo className="h-full w-full" shadow={false} blink={false} title="" />
         </div>
       </div>
-      <p className="loader-label mt-4 font-display text-2xl text-ink">Kodo is on the way...</p>
     </div>
   );
 }
